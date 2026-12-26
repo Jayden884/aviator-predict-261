@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AVIATOR PREDICT 261 V5</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#151923;--red:#ef3340;--muted:#aab1c0}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#090b10,#1b0d13);color:#f5f6fa;font:16px system-ui}
+main{max-width:900px;margin:auto;padding:22px}.brand{color:#ff5964;font-weight:900;letter-spacing:2px}
+h1{font-size:clamp(24px,5vw,38px);margin:6px 0}.sub{color:var(--muted)}
+.card{background:var(--panel);border:1px solid #303747;border-radius:16px;padding:18px;margin:16px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:130px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #3b4353;background:#0d1119;color:white;width:100%}
+button{background:var(--red);border:0;font-weight:700;cursor:pointer}.secondary{background:#293143}
+.big{font-size:30px;font-weight:850}.muted{color:var(--muted)}.signal{padding:15px;border-radius:12px;background:#10141d;border:1px solid #343c4d}
+.green{color:#40d98a}.purple{color:#bd8cff}.red{color:#ff5964}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#0e131c;border-radius:12px;padding:12px}.stat b{display:block;font-size:22px}
+ul{padding-left:20px}li{margin:6px 0}.small{font-size:12px;color:var(--muted)}
+#history{max-height:220px;overflow:auto}.pill{display:inline-block;padding:5px 9px;border-radius:30px;background:#252d3b;margin:3px}
+</style></head>
+<body><main>
+<div class="brand">AVIATOR PREDICT 261</div><h1>Version 5 — Signaux & statistiques</h1>
+<p class="sub">Suivi des résultats saisis • heure réelle • analyse descriptive</p>
+<div class="card">
+<h2>Ajouter un multiplicateur</h2>
+<div class="row">
+<div class="field"><label>Multiplicateur (ex. 2.45)</label><input id="mult" type="number" min="1" step="0.01" placeholder="2.45"></div>
+<div class="field"><label>Date et heure du tour</label><input id="when" type="datetime-local"></div>
+<div class="field"><button id="add">Ajouter le tour</button></div>
+</div></div>
+<div class="card">
+<h2>Signal statistique actuel</h2>
+<div id="signal" class="signal"><div class="muted">Ajoute au moins 5 résultats pour afficher une tendance descriptive.</div></div>
+<p class="small">Les couleurs résument uniquement les résultats déjà enregistrés. Elles ne prédisent pas le prochain tour et ne garantissent aucun multiplicateur.</p>
+</div>
+<div class="card">
+<h2>Heure et statistiques</h2><div class="stats">
+<div class="stat"><span class="muted">Heure actuelle</span><b id="clock">--:--:--</b></div>
+<div class="stat"><span class="muted">Nombre de tours</span><b id="count">0</b></div>
+<div class="stat"><span class="muted">Moyenne</span><b id="avg">—</b></div>
+<div class="stat"><span class="muted">Plus haut</span><b id="high">—</b></div>
+<div class="stat"><span class="muted">Tours ≥ x2</span><b id="over2">—</b></div>
+<div class="stat"><span class="muted">Tours ≥ x5</span><b id="over5">—</b></div>
+</div></div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2>Historique</h2><button class="secondary" id="export" style="width:auto">Exporter CSV</button></div>
+<div id="history" class="muted">Aucun résultat enregistré.</div><button class="secondary" id="clear" style="margin-top:12px">Effacer l'historique</button></div>
+<div class="card"><h3>À propos des signaux</h3>
+<ul><li><b class="green">Vert :</b> proportion récente de petits multiplicateurs plus élevée.</li>
+<li><b class="purple">Violet :</b> résultats récents mélangés ou tendance incertaine.</li>
+<li><b class="red">Rouge :</b> forte variabilité ou présence récente de multiplicateurs élevés ; risque de mauvaise interprétation important.</li></ul>
+<p class="small">Aviator est un jeu de hasard. Les tours sont indépendants dans un système correctement aléatoire. Aucun compte à rebours de 10 secondes ne peut connaître l'heure ou le résultat du prochain tour sans données officielles fiables.</p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let rounds=[];
+function fmt(d){return new Date(d).toLocaleString('fr-FR')}
+function tick(){$('clock').textContent=new Date().toLocaleTimeString('fr-FR')}
+setInterval(tick,1000);tick();
+function render(){
+$('count').textContent=rounds.length;
+if(!rounds.length){$('avg').textContent=$('high').textContent=$('over2').textContent=$('over5').textContent='—';$('history').textContent='Aucun résultat enregistré.';$('signal').innerHTML='<div class="muted">Ajoute au moins 5 résultats pour afficher une tendance descriptive.</div>';return}
+let vals=rounds.map(x=>x.v),avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+$('avg').textContent='x'+avg.toFixed(2);$('high').textContent='x'+Math.max(...vals).toFixed(2);
+$('over2').textContent=vals.filter(v=>v>=2).length;$('over5').textContent=vals.filter(v=>v>=5).length;
+$('history').innerHTML=rounds.slice().reverse().map(x=>`<span class="pill">x${x.v.toFixed(2)} · ${fmt(x.t)}</span>`).join('');
+if(rounds.length<5){$('signal').innerHTML='<div class="muted">Encore '+(5-rounds.length)+' résultat(s) nécessaire(s) pour une tendance descriptive.</div>';return}
+let recent=vals.slice(-10),low=recent.filter(v=>v<2).length,high=recent.filter(v=>v>=5).length;
+let el=$('signal');
+if(high>=3){el.innerHTML='<div class="red big">ROUGE — forte variabilité récente</div><p>Plusieurs valeurs élevées figurent dans les derniers tours. Cela ne signifie pas qu’un petit multiplicateur va suivre.</p>'}
+else if(low>=7){el.innerHTML='<div class="green big">VERT — petits multiplicateurs fréquents</div><p>Les derniers résultats contiennent beaucoup de valeurs sous x2. Le prochain tour reste imprévisible.</p>'}
+else{el.innerHTML='<div class="purple big">VIOLET — tendance incertaine</div><p>Les résultats récents ne montrent pas de tendance descriptive suffisamment nette.</p>'}
+}
+$('add').onclick=()=>{let v=Number($('mult').value),t=$('when').value?new Date($('when').value).getTime():Date.now();if(!Number.isFinite(v)||v<1){alert('Entre un multiplicateur valide supérieur ou égal à x1.');return}rounds.push({v,t});$('mult').value='';render()};
+$('when').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+$('clear').onclick=()=>{if(confirm('Effacer tous les résultats ?')){rounds=[];render()}};
+$('export').onclick=()=>{let csv='multiplicateur,date_heure\\n'+rounds.map(x=>x.v.toFixed(2)+','+new Date(x.t).toISOString()).join('\\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='aviator-historique.csv';a.click();URL.revokeObjectURL(a.href)};
+render();
+</script></body></html>
